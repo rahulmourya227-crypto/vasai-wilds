@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Vasai Wilds – Open World</title>
+<style>
+:root{--ink:#f4f1e8;--glass:rgba(10,18,24,.45)}
+html,body{margin:0;height:100%;overflow:hidden;background:#0a1218;color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:100%}
+#hud{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;font-size:14px}
+.chip{background:var(--glass);padding:6px 12px;border-radius:14px}
+#wx{position:fixed;top:calc(env(safe-area-inset-top,0px) + 52px);right:12px;display:flex;gap:6px}
+#wx button,#jump,#run,#atk{font:inherit;color:var(--ink);background:var(--glass);border:1px solid rgba(255,255,255,.25);border-radius:12px;padding:6px 10px}
+#wx button.on{background:rgba(120,190,255,.45)}
+#stick{position:fixed;left:24px;bottom:calc(env(safe-area-inset-bottom,0px) + 28px);width:130px;height:130px;border-radius:50%;background:var(--glass);border:1px solid rgba(255,255,255,.2)}
+#knob{position:absolute;left:40px;top:40px;width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.55)}
+#btns{position:fixed;right:22px;bottom:calc(env(safe-area-inset-bottom,0px) + 36px);display:flex;flex-direction:column;gap:12px}
+#jump,#run,#atk{width:76px;height:76px;border-radius:50%;font-size:15px}
+#run.on{background:rgba(255,170,90,.5)}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+#hint{position:fixed;left:50%;top:45%;transform:translate(-50%,-50%);text-align:center;background:var(--glass);padding:14px 18px;border-radius:16px;pointer-events:none;transition:opacity 1.2s}
+#err{position:fixed;left:10px;right:10px;top:35%;background:#7a1f1f;padding:12px;border-radius:12px;display:none;font-size:13px}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="flash"></div>
+<div id="hud"><div class="chip" id="clock">06:00</div><div class="chip" id="info">–</div></div>
+<div id="wx"></div>
+<div id="stick"><div id="knob"></div></div>
+<div id="btns"><button id="atk">Mukka</button><button id="run">Daud</button><button id="jump">Kood</button></div>
+<div id="hint">Left stick se chalo<br>Screen drag karke dekho<br>Upar se mausam badlo</div>
+<div id="err"></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module" src="main.js"></script>
+</body>
+</html>
