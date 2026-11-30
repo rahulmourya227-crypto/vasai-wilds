@@ -45,15 +45,15 @@ addEventListener('error',e=>showErr(e.error||e.message));
 addEventListener('unhandledrejection',e=>showErr(e.reason));
 
 const R=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
-R.setPixelRatio(Math.min(devicePixelRatio,2));
-R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;
+let PR=Math.min(devicePixelRatio,1.25);R.setPixelRatio(PR);
+R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFShadowMap;
 R.toneMapping=THREE.ACESFilmicToneMapping;
 const scene=new THREE.Scene();
 const cam=new THREE.PerspectiveCamera(60,1,.3,6000);
 function rs(){R.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}
 addEventListener('resize',rs);rs();
 
-const WATER=-7,SZ=800,SEG=256;
+const WATER=-7,SZ=800,SEG=200;
 const H=(x,z)=>Math.sin(x*.02)*8+Math.cos(z*.025)*8+Math.sin((x+z)*.05)*4+Math.sin(x*.1)*Math.cos(z*.1)*1.5+Math.sin(x*.007+z*.011)*14+Math.sin(x*.21+z*.17)*.5+Math.cos(x*.13-z*.19)*.6;
 const mx=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
 const TL=new THREE.TextureLoader();
@@ -84,7 +84,7 @@ function paint(hasTex){
   else if(h<9.5){c=hasTex?[1+n*2+m*.35,1+n*2+m*.15,1+n*2-m*.3]:[.22+n+m*.28,.4+n+m*.08,.12+m*.1]}
   else if(h<16){c=hasTex?[1,1,1]:[.43,.4,.37];r=1}
   else{c=hasTex?[1.7,1.75,1.8]:[.93,.95,.97];r=1}
-  if(sl<.88&&h>WATER+1.2&&h<17){const k=Math.min(1,(.88-sl)*6);r=Math.max(r,k);if(!hasTex)c=mx(c,[.42,.39,.35],k)}
+  if(sl<.76&&h>WATER+1.2&&h<17){const k=Math.min(1,(.76-sl)*6);r=Math.max(r,k);if(!hasTex)c=mx(c,[.42,.39,.35],k)}
   t.setRGB(c[0],c[1],c[2],THREE.SRGBColorSpace);col.setXYZ(i,t.r,t.g,t.b);rw.setX(i,hasTex?r:0)}
  col.needsUpdate=rw.needsUpdate=true}
 const terrain=new THREE.Mesh(tg,tmat);terrain.receiveShadow=true;scene.add(terrain);
@@ -97,13 +97,19 @@ const wbump=new THREE.CanvasTexture(wc);wbump.wrapS=wbump.wrapT=THREE.RepeatWrap
 const wmesh=new THREE.Mesh(new THREE.PlaneGeometry(SZ,SZ),new THREE.MeshStandardMaterial({color:0x1d6a85,roughness:.06,metalness:.1,transparent:true,opacity:.86,bumpMap:wbump,bumpScale:1.2}));
 wmesh.rotation.x=-Math.PI/2;wmesh.position.y=WATER;scene.add(wmesh);
 
+// ripples
+const rings=[],ringGeo=new THREE.RingGeometry(.35,.5,28);
+for(let i=0;i<14;i++){const m=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide,fog:false}));m.rotation.x=-Math.PI/2;m.visible=false;m.userData={t:9};scene.add(m);rings.push(m)}
+let ringT=0,ringI=0;
+function spawnRing(x,z){const m=rings[ringI++%rings.length];m.position.set(x,WATER+.04,z);m.userData.t=0;m.visible=true}
+
 // ---------- sky, light ----------
 const sky=new Sky();sky.scale.setScalar(4500);
 const su=sky.material.uniforms;su.mieCoefficient.value=.005;su.mieDirectionalG.value=.8;
 const sceneEnv=new THREE.Scene(),pm=new THREE.PMREMGenerator(R);let envRT=null;
 function updEnv(){if(envRT)envRT.dispose();sceneEnv.add(sky);envRT=pm.fromScene(sceneEnv);scene.add(sky);scene.environment=envRT.texture}
 scene.add(sky);
-const sun=new THREE.DirectionalLight(0xfff0dd,3);sun.castShadow=true;sun.shadow.mapSize.set(1536,1536);
+const sun=new THREE.DirectionalLight(0xfff0dd,3);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);
 {const c=sun.shadow.camera;c.left=-50;c.right=50;c.top=50;c.bottom=-50;c.near=1;c.far=500;sun.shadow.bias=-.0004;sun.shadow.normalBias=.4}
 scene.add(sun,sun.target);
 const hemi=new THREE.HemisphereLight(0xbcd4ff,0x40502a,.3);scene.add(hemi);
@@ -113,7 +119,7 @@ scene.fog=new THREE.FogExp2(0xaec8e0,.002);
 const cc=document.createElement('canvas');cc.width=cc.height=128;
 {const g=cc.getContext('2d'),gr=g.createRadialGradient(64,64,4,64,64,62);gr.addColorStop(0,'rgba(255,255,255,.9)');gr.addColorStop(.5,'rgba(255,255,255,.35)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,128,128)}
 const ctex=new THREE.CanvasTexture(cc),clouds=[];
-for(let i=0;i<45;i++){const m=new THREE.SpriteMaterial({map:ctex,transparent:true,depthWrite:false,fog:false,opacity:.5});
+for(let i=0;i<18;i++){const m=new THREE.SpriteMaterial({map:ctex,transparent:true,depthWrite:false,fog:false,opacity:.5});
  const s=new THREE.Sprite(m);const sc=350+Math.random()*450;s.scale.set(sc,sc*.45,1);s.userData={x:(Math.random()-.5)*3000,z:(Math.random()-.5)*3000,y:260+Math.random()*140};clouds.push(s);scene.add(s)}
 
 // ---------- rain ----------
@@ -165,7 +171,7 @@ function play(n){if(!act[n]||curA===n)return;const a=act[n];a.reset().fadeIn(.25
 // ---------- weather ----------
 const W=[{n:'Clear',o:0,r:0,f:.0016},{n:'Cloudy',o:.6,r:0,f:.0035},{n:'Rain',o:1,r:1,f:.009},{n:'Fog',o:.8,r:0,f:.024}];
 let wi=0;const cur={o:0,r:0,f:.0016};
-const wx=$('wx');W.forEach((w,i)=>{const b=document.createElement('button');b.textContent=w.n;b.onclick=()=>{wi=i;upd()};wx.appendChild(b)});
+const wx=$('wx');W.forEach((w,i)=>{const b=document.createElement('button');b.textContent=w.n;b.onclick=()=>{wi=i;upd();envT=24};wx.appendChild(b)});
 function upd(){[...wx.children].forEach((b,i)=>b.classList.toggle('on',i===wi))}upd();
 
 // ---------- input ----------
@@ -180,7 +186,7 @@ let yaw=0,pitch=.28,lid=null,lx=0,ly=0;const cv=$('c');
 cv.addEventListener('pointerdown',e=>{lid=e.pointerId;cv.setPointerCapture(lid);lx=e.clientX;ly=e.clientY});
 cv.addEventListener('pointermove',e=>{if(e.pointerId!==lid)return;yaw-=(e.clientX-lx)*.006;pitch=Math.max(-.12,Math.min(1.2,pitch+(e.clientY-ly)*.005));lx=e.clientX;ly=e.clientY});
 cv.addEventListener('pointerup',()=>lid=null);
-let attackT=0,swimming=false;$('atk').addEventListener('pointerdown',()=>{if(attackT<=0&&act.punch)attackT=act.punch.getClip().duration*.9});
+let attackT=0,swimming=false,wasSwim=false;$('atk').addEventListener('pointerdown',()=>{if(attackT<=0&&act.punch)attackT=act.punch.getClip().duration*.9});
 let px=0,pz=0,py=H(0,0),vy=0,face=0,tf=0,ground=true,run=false;
 $('jump').addEventListener('pointerdown',()=>{if(ground){vy=8;ground=false}});
 const rbn=$('run');rbn.addEventListener('pointerdown',()=>{run=!run;rbn.classList.toggle('on',run)});
@@ -196,22 +202,26 @@ await Promise.all([loadTrees(),loadPlayer()]);
 $('hint').innerHTML='Left stick: move<br>Drag screen: look around<br>Punch button: fight';setTimeout(hideHint,8000);
 updEnv();
 
-let T=.3,last=performance.now(),fl=0,envT=0;
+let T=.3,last=performance.now(),fl=0,envT=0,fpsN=0,fpsT=0,fps=60;
 const clock=$('clock'),info=$('info'),flash=$('flash'),sunDir=new THREE.Vector3(),fogC=new THREE.Color();
 const NH=[.08,.1,.18],DH=[.72,.85,.97],UH=[.98,.58,.32],GH=[.58,.6,.64];
 function frame(now){
  requestAnimationFrame(frame);
- const dt=Math.min((now-last)/1000,.05);last=now;T=(T+dt/600)%1;
+ const rdt=(now-last)/1000,dt=Math.min(rdt,.1);last=now;fpsN++;fpsT+=rdt;if(fpsT>2){fps=fpsN/fpsT;fpsN=0;fpsT=0;if(fps<28&&PR>.7){PR=Math.max(.7,PR-.2);R.setPixelRatio(PR);rs()}}T=(T+dt/600)%1;
  const ix=mv.x+(keys.KeyD?1:0)-(keys.KeyA?1:0),iy=mv.y+(keys.KeyS?1:0)-(keys.KeyW?1:0),mag=Math.min(1,Math.hypot(ix,iy)),moving=mag>.05,inW=py<WATER-.2;
- if(moving){const sp=(run?6.5:1.7)*(swimming?.45:inW?.7:1)*(run?1:Math.max(mag,.5))*(run?mag:1)*(run?1:1.6),dir=yaw+Math.atan2(-ix,-iy),fx=-Math.sin(dir),fz=-Math.cos(dir);px+=fx*sp*dt;pz+=fz*sp*dt;tf=Math.atan2(fx,fz)}
+ const runNow=run||mag>.85;
+ if(moving){const sp=swimming?2.6*mag:(runNow?6:2.6)*Math.max(mag,.6)*(inW?.7:1),dir=yaw+Math.atan2(-ix,-iy),fx=-Math.sin(dir),fz=-Math.cos(dir);px+=fx*sp*dt;pz+=fz*sp*dt;tf=Math.atan2(fx,fz)}
  let df=tf-face;df=Math.atan2(Math.sin(df),Math.cos(df));face+=df*Math.min(1,dt*10);
  px=Math.max(-380,Math.min(380,px));pz=Math.max(-380,Math.min(380,pz));
  const gy=H(px,pz);
- if(WATER-gy>1.4&&py<WATER+.1){swimming=true;py+=((WATER-.85)-py)*Math.min(1,dt*6);vy=0;ground=true}
+ if(WATER-gy>1.4&&py<WATER+.1){swimming=true;py+=((WATER-.8+Math.sin(now*.003)*.04)-py)*Math.min(1,dt*6);vy=0;ground=true}
  else{swimming=false;vy-=22*dt;py+=vy*dt;if(py<=gy){py=gy;vy=0;ground=true}else if(py-gy>.15)ground=false}
  player.position.set(px,py,pz);player.rotation.y=face;
+ if(swimming&&!wasSwim){for(let i=0;i<4;i++)spawnRing(px+(Math.random()-.5)*.8,pz+(Math.random()-.5)*.8)}wasSwim=swimming;
+ ringT-=dt;if((swimming||inW)&&ringT<=0){spawnRing(px,pz);ringT=moving?.22:.7}
+ rings.forEach(m=>{const u=m.userData;if(!m.visible)return;u.t+=dt;const k=u.t/1.4;if(k>=1){m.visible=false;return}m.scale.setScalar(1+k*5);m.material.opacity=.55*(1-k)});
  attackT=Math.max(0,attackT-dt);
- if(mixer){play(attackT>0?'punch':swimming?(moving?(act.swim?'swim':act.tread?'tread':'walk'):(act.tread?'tread':act.swim?'swim':'idle')):!ground?'jump':moving?(run&&act.run?'run':(act.walk?'walk':'run')):'idle');if(act.walk&&curA==='walk')act.walk.timeScale=Math.max(.6,mag*1.1);if(act.swim&&curA==='swim')act.swim.timeScale=moving?1:.4;mixer.update(dt)}
+ if(mixer){play(attackT>0?'punch':swimming?(moving?(act.swim?'swim':act.tread?'tread':'walk'):(act.tread?'tread':act.swim?'swim':'idle')):!ground?'jump':moving?(runNow&&act.run?'run':(act.walk?'walk':'run')):'idle');if(act.walk&&curA==='walk')act.walk.timeScale=Math.max(.6,mag*1.1);if(act.swim&&curA==='swim')act.swim.timeScale=moving?1:.4;mixer.update(dt)}
  const D=6.5,cx=px+Math.sin(yaw)*Math.cos(pitch)*D,cz=pz+Math.cos(yaw)*Math.cos(pitch)*D,cy=Math.max(py+1.7+Math.sin(pitch)*D,H(cx,cz)+1);
  cam.position.set(cx,cy,cz);cam.lookAt(px,py+1.5,pz);
  const w=W[wi],l=Math.min(1,dt*.5);cur.o+=(w.o-cur.o)*l;cur.r+=(w.r-cur.r)*l;cur.f+=(w.f-cur.f)*l;const o=cur.o;
@@ -220,6 +230,7 @@ function frame(now){
  su.sunPosition.value.copy(sunDir);su.turbidity.value=2+9*o;su.rayleigh.value=1.6-1.1*o;
  let hor=mx(NH,DH,dl);hor=mx(hor,UH,hz*.7);hor=mx(hor,GH.map(v=>v*(.2+.8*dl)),o*.85);
  fogC.setRGB(hor[0],hor[1],hor[2],THREE.SRGBColorSpace);scene.fog.color.copy(fogC);scene.fog.density=cur.f;
+ if(cy<WATER+.05){scene.fog.color.setRGB(.04,.22,.32);scene.fog.density=.06}
  const day=sh>-.05;
  if(day){sun.color.setRGB(1,.95-hz*.3,.85-hz*.45);sun.intensity=3.2*Math.max(0,Math.min(1,sh*3+.1))*(1-o*.7);sun.position.set(px+sunDir.x*150,py+sunDir.y*150,pz+sunDir.z*150)}
  else{sun.color.setRGB(.55,.65,1);sun.intensity=1.4;sun.position.set(px-sunDir.x*150,py-sunDir.y*150,pz-sunDir.z*150)}
@@ -231,10 +242,10 @@ function frame(now){
  if(rain.visible){rain.position.set(px,py-4,pz);const a=rg.attributes.position.array;
   for(let i=0;i<RN;i++){const j=i*6,v=dt*32*(.8+(i%5)*.1);a[j+1]-=v;a[j+4]-=v;if(a[j+4]<0){a[j+1]+=40;a[j+4]+=40}}rg.attributes.position.needsUpdate=true}
  if(wi===2&&Math.random()<dt*.07)fl=1;fl=Math.max(0,fl-dt*3);flash.style.opacity=fl>.5?fl*.5:fl*.1;
- envT+=dt;if(envT>5){envT=0;updEnv()}
+ envT+=dt;if(envT>25){envT=0;updEnv()}
  const hh=Math.floor(T*24),mm=Math.floor((T*24-hh)*60);
  clock.textContent=String(hh).padStart(2,'0')+':'+String(mm).padStart(2,'0');
- info.textContent=W[wi].n+(swimming?' · Swimming':inW?' · Wading':'');
+ info.textContent=W[wi].n+(swimming?' · Swimming':inW?' · Wading':'')+' · '+Math.round(fps)+'fps';
  R.render(scene,cam);
 }
 requestAnimationFrame(frame);
